@@ -438,11 +438,12 @@ class Url extends \Magento\Framework\DataObject implements \Magento\Framework\Ur
     /**
      * Get current scope for the url instance
      *
+     * @param bool $useCache Whether to use cached scope (only when _scope param was explicitly set)
      * @return \Magento\Framework\Url\ScopeInterface
      */
-    protected function _getScope()
+    protected function _getScope(bool $useCache = false)
     {
-        if (!$this->hasData('scope')) {
+        if (!$this->hasData('scope') || !$useCache) {
             $this->setScope(null);
         }
         return $this->_getData('scope');
@@ -483,7 +484,7 @@ class Url extends \Magento\Framework\DataObject implements \Magento\Framework\Ur
             $this->getRouteParamsResolver()->setType(UrlInterface::URL_TYPE_DIRECT_LINK);
         }
 
-        $result = $this->_getScope()->getBaseUrl($this->_getType(), $this->_isSecure());
+        $result = $this->_getScope(true)->getBaseUrl($this->_getType(), $this->_isSecure());
 
         // setting back the original scope
         $this->setScope($origScope);
@@ -868,9 +869,10 @@ class Url extends \Magento\Framework\DataObject implements \Magento\Framework\Ur
             );
         }
 
-        $cachedParams = $routeParams;
-        if ($isArray) {
-            ksort($cachedParams);
+        $cachedParams = $routeParams ?? [];
+        ksort($cachedParams);
+        if (!isset($cachedParams['_scope'])) {
+            $cachedParams['_scope'] = $this->_getScope()->getId();
         }
 
         $cacheKey = sha1($routePath . $this->serializer->serialize($cachedParams));
