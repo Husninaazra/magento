@@ -438,7 +438,7 @@ class Url extends \Magento\Framework\Url implements \Magento\Backend\Model\UrlIn
      * @return \Magento\Store\Model\Store
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
-    protected function _getScope(bool $useCache = false)
+    protected function _getScope(bool $useCache = true)
     {
         if (!$this->_scope) {
             $this->_scope = $this->_storeFactory->create(
