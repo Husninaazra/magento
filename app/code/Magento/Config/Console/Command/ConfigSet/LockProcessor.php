@@ -94,10 +94,16 @@ class LockProcessor implements ConfigSetProcessorInterface
                  * for storing system configuration into database and configuration files.
                  */
                 $backendModel->validateBeforeSave();
-                $backendModel->beforeSave();
 
+                /**
+                 * Capture the value before beforeSave() is called, since backend models
+                 * may transform the value in beforeSave() for database serialization
+                 * (e.g. converting a string to an array). The env.php lock storage
+                 * requires the validated scalar value, not the DB-serialized form.
+                 */
                 $value = $backendModel->getValue();
 
+                $backendModel->beforeSave();
                 $backendModel->afterSave();
 
                 /**
