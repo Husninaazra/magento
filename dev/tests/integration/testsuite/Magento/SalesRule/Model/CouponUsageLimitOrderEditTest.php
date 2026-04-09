@@ -36,6 +36,7 @@ use PHPUnit\Framework\TestCase;
  * Integration test for cart price rule usage limit handling during admin order edit.
  *
  * @see https://github.com/magento/magento2/issues/40624
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
 class CouponUsageLimitOrderEditTest extends TestCase
 {
