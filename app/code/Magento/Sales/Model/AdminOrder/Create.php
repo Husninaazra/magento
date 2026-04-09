@@ -590,6 +590,13 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
 
         /* Initialize catalog rule data with new session values */
         $this->initRuleData();
+
+        // Skip stock validation when re-adding items from the original order,
+        // as the stock was already allocated when the order was placed.
+        $quote = $this->getQuote();
+        $oldSuperMode = $quote->getIsSuperMode();
+        $quote->setIsSuperMode(true);
+
         foreach ($order->getItemsCollection($this->_salesConfig->getAvailableProductTypes(), true) as $orderItem) {
             /* @var $orderItem \Magento\Sales\Model\Order\Item */
             if (!$orderItem->getParentItem()) {
@@ -601,11 +608,14 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
                 if ($qty > 0) {
                     $item = $this->initFromOrderItem($orderItem, $qty);
                     if (is_string($item)) {
+                        $quote->setIsSuperMode($oldSuperMode);
                         throw new \Magento\Framework\Exception\LocalizedException(__($item));
                     }
                 }
             }
         }
+
+        $quote->setIsSuperMode($oldSuperMode);
 
         $shippingAddress = $order->getShippingAddress();
         if ($shippingAddress) {
