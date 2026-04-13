@@ -461,11 +461,13 @@ class Data
      */
     private function getAttributeOptions(Attribute $attribute, int $attributeId): array
     {
-        if (!isset($this->attributeOptionsCache[$attributeId])) {
-            $this->attributeOptionsCache[$attributeId] = $attribute->getSource()->getAllOptions(false);
+        $cacheKey = $attributeId . '_' . (int)$attribute->getStoreId();
+
+        if (!isset($this->attributeOptionsCache[$cacheKey])) {
+            $this->attributeOptionsCache[$cacheKey] = $attribute->getSource()->getAllOptions(false);
         }
 
-        return $this->attributeOptionsCache[$attributeId];
+        return $this->attributeOptionsCache[$cacheKey];
     }
 
     /**
