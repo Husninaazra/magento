@@ -434,9 +434,11 @@ class Url extends \Magento\Framework\Url implements \Magento\Backend\Model\UrlIn
     /**
      * Get scope for the url instance
      *
+     * @param bool $useCache Whether to use cached scope (unused in backend, kept for signature compatibility)
      * @return \Magento\Store\Model\Store
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
-    protected function _getScope()
+    protected function _getScope(bool $useCache = true)
     {
         if (!$this->_scope) {
             $this->_scope = $this->_storeFactory->create(
