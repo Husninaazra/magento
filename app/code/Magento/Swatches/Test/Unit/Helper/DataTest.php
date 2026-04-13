@@ -665,6 +665,45 @@ class DataTest extends TestCase
     }
 
     /**
+     * @return void
+     */
+    public function testGetSwatchAttributesAsArrayMemoizesAttributeOptions(): void
+    {
+        $optionsArray = [
+            ['value' => 45, 'label' => 'green'],
+            ['value' => 46, 'label' => 'yellow']
+        ];
+        $attributeData = ['attribute_id' => 52];
+        $expected = [
+            52 => [
+                'attribute_id' => 52,
+                'options' => [
+                    45 => 'green',
+                    46 => 'yellow'
+                ]
+            ]
+        ];
+
+        $this->swatchAttributesProvider
+            ->method('provide')
+            ->with($this->productMock)
+            ->willReturn([$this->attributeMock]);
+
+        $storeMock = $this->createMock(Store::class);
+        $storeMock->method('getId')->willReturn(1);
+        $this->storeManagerMock->method('getStore')->willReturn($storeMock);
+
+        $this->attributeMock->method('getData')->with('')->willReturn($attributeData);
+
+        $sourceMock = $this->createMock(AbstractSource::class);
+        $sourceMock->expects($this->once())->method('getAllOptions')->with(false)->willReturn($optionsArray);
+        $this->attributeMock->method('getSource')->willReturn($sourceMock);
+
+        $this->assertEquals($expected, $this->swatchHelperObject->getSwatchAttributesAsArray($this->productMock));
+        $this->assertEquals($expected, $this->swatchHelperObject->getSwatchAttributesAsArray($this->productMock));
+    }
+
+    /**
      * @return array
      */
     public static function dataForGettingSwatchAsArray(): array

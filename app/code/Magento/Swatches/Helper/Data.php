@@ -86,6 +86,11 @@ class Data
     private $swatchesCache = [];
 
     /**
+     * @var array
+     */
+    private $attributeOptionsCache = [];
+
+    /**
      * @var Json
      */
     private $serializer;
@@ -438,13 +443,29 @@ class Data
         foreach ($swatchAttributes as $swatchAttribute) {
             $swatchAttribute->setStoreId($this->storeManager->getStore()->getId());
             $attributeData = $swatchAttribute->getData();
-            foreach ($swatchAttribute->getSource()->getAllOptions(false) as $option) {
+            foreach ($this->getAttributeOptions($swatchAttribute, (int)$attributeData['attribute_id']) as $option) {
                 $attributeData['options'][$option['value']] = $option['label'];
             }
             $result[$attributeData['attribute_id']] = $attributeData;
         }
 
         return $result;
+    }
+
+    /**
+     * Retrieve attribute options with per-instance memoization.
+     *
+     * @param Attribute $attribute
+     * @param int $attributeId
+     * @return array
+     */
+    private function getAttributeOptions(Attribute $attribute, int $attributeId): array
+    {
+        if (!isset($this->attributeOptionsCache[$attributeId])) {
+            $this->attributeOptionsCache[$attributeId] = $attribute->getSource()->getAllOptions(false);
+        }
+
+        return $this->attributeOptionsCache[$attributeId];
     }
 
     /**
