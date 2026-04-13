@@ -134,6 +134,7 @@ class TypeTest extends TestCase
                 'setTypeHasOptions',
                 'setLinksExist',
                 'getDownloadableLinks',
+                'getDownloadableSamples',
                 'getResource',
                 'canAffectOptions',
                 '__wakeup',
@@ -207,6 +208,33 @@ class TypeTest extends TestCase
         $this->assertFalse($this->target->hasLinks($this->product));
     }
 
+    public function testHasLinksUsesDbFallbackWhenCachedLinksAreUnavailable(): void
+    {
+        $linksCollection = $this->createPartialMock(
+            Collection::class,
+            ['addProductToFilter', 'getSize']
+        );
+
+        $this->product->expects($this->once())
+            ->method('getDownloadableLinks')
+            ->willReturn(null);
+        $this->product->expects($this->once())
+            ->method('getEntityId')
+            ->willReturn(123);
+        $this->linksFactory->expects($this->once())
+            ->method('create')
+            ->willReturn($linksCollection);
+        $linksCollection->expects($this->once())
+            ->method('addProductToFilter')
+            ->with(123)
+            ->willReturnSelf();
+        $linksCollection->expects($this->once())
+            ->method('getSize')
+            ->willReturn(1);
+
+        $this->assertTrue($this->target->hasLinks($this->product));
+    }
+
     public function testHasSamplesReturnsTrueWhenSampleCollectionHasItems(): void
     {
         $sampleCollection = $this->createMock(SampleCollection::class);
@@ -229,6 +257,33 @@ class TypeTest extends TestCase
             ->willReturn(0);
 
         $this->assertFalse($this->target->hasSamples($this->product));
+    }
+
+    public function testHasSamplesUsesDbFallbackWhenCachedSamplesAreUnavailable(): void
+    {
+        $sampleCollection = $this->createPartialMock(
+            SampleCollection::class,
+            ['addProductToFilter', 'getSize']
+        );
+
+        $this->product->expects($this->once())
+            ->method('getDownloadableSamples')
+            ->willReturn(null);
+        $this->product->expects($this->once())
+            ->method('getEntityId')
+            ->willReturn(123);
+        $this->samplesFactory->expects($this->once())
+            ->method('create')
+            ->willReturn($sampleCollection);
+        $sampleCollection->expects($this->once())
+            ->method('addProductToFilter')
+            ->with(123)
+            ->willReturnSelf();
+        $sampleCollection->expects($this->once())
+            ->method('getSize')
+            ->willReturn(1);
+
+        $this->assertTrue($this->target->hasSamples($this->product));
     }
 
     public function testCheckProductBuyState()

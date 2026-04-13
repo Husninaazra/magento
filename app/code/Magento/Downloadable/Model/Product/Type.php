@@ -247,7 +247,7 @@ class Type extends \Magento\Catalog\Model\Product\Type\Virtual
     {
         $samples = $product->getDownloadableSamples();
         if ($samples !== null) {
-            return is_array($samples) ? !empty($samples) : $samples->getSize() > 0;
+            return $samples->getSize() > 0;
         }
 
         return $this->_samplesFactory->create()
