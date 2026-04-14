@@ -419,6 +419,7 @@ abstract class AbstractEntity implements EntityInterface
     {
         $source = $this->getSource();
         $bunchRows = [];
+        $bunchRowsSize = 2;
         $startNewBunch = false;
 
         $source->rewind();
@@ -438,6 +439,7 @@ abstract class AbstractEntity implements EntityInterface
                     $this->_dataSourceModel->saveBunch($this->getEntityTypeCode(), $this->getBehavior(), $bunchRows);
 
                 $bunchRows = [];
+                $bunchRowsSize = 2;
                 $startNewBunch = false;
             }
             if ($source->valid()) {
@@ -464,13 +466,18 @@ abstract class AbstractEntity implements EntityInterface
                     /* Add entity group that passed validation to bunch */
                     if (isset($entityGroup)) {
                         foreach ($entityGroup as $key => $value) {
+                            if ($bunchRows) {
+                                $bunchRowsSize++;
+                            }
                             $bunchRows[$key] = $value;
+                            $bunchRowsSize += strlen($this->serializer->serialize($value))
+                                + strlen($this->serializer->serialize((string)$key))
+                                + 1;
                         }
-                        $productDataSize = strlen($this->serializer->serialize($bunchRows));
 
                         /* Check if the new bunch should be started */
                         $isBunchSizeExceeded = ($this->_bunchSize > 0 && count($bunchRows) >= $this->_bunchSize);
-                        $startNewBunch = $productDataSize >= $this->_maxDataSize || $isBunchSizeExceeded;
+                        $startNewBunch = $bunchRowsSize >= $this->_maxDataSize || $isBunchSizeExceeded;
                     }
 
                     /* And start a new one */
