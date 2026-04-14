@@ -55,16 +55,7 @@ class Cookie extends Template
      */
     public function getDomain()
     {
-        $domain = $this->sessionConfig->getCookieDomain();
-
-        if ($this->ipValidator->isValid($domain)) {
-            return $domain;
-        }
-
-        if (!empty($domain[0]) && $domain[0] !== '.') {
-            $domain = '.' . $domain;
-        }
-        return $domain;
+        return $this->sessionConfig->getCookieDomain();
     }
 
     /**
