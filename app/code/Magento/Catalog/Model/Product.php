@@ -13,6 +13,7 @@ use Magento\Catalog\Model\Product\Attribute\Backend\Media\EntryConverterPool;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Configuration\Item\Option\OptionInterface;
 use Magento\Framework\Api\AttributeValueFactory;
+use Magento\Framework\App\Area;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject\IdentityInterface;
@@ -988,7 +989,6 @@ class Product extends \Magento\Catalog\Model\AbstractModel implements
     {
         $identities = $this->getIdentities();
         $cacheTags = !empty($identities) ? (array) $identities : parent::getCacheTags();
-
         return $cacheTags;
     }
 
@@ -2407,7 +2407,12 @@ class Product extends \Magento\Catalog\Model\AbstractModel implements
             }
         }
 
-        if ($this->_appState->getAreaCode() == \Magento\Framework\App\Area::AREA_FRONTEND) {
+        $this->setAddDefaultCacheTag(true);
+        if ($this->hasDataChanges()) {
+            $this->setAddDefaultCacheTag(false);
+        }
+
+        if ($this->_appState->getAreaCode() == Area::AREA_FRONTEND && $this->getAddDefaultCacheTag()) {
             $identities[] = self::CACHE_TAG;
         }
 
@@ -2419,6 +2424,15 @@ class Product extends \Magento\Catalog\Model\AbstractModel implements
         }
 
         return array_unique($identities);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function afterCommitCallback()
+    {
+        $this->setAddDefaultCacheTag(false);
+        return parent::afterCommitCallback();
     }
 
     /**
