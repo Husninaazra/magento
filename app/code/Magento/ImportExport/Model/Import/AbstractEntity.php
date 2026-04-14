@@ -470,7 +470,9 @@ abstract class AbstractEntity implements EntityInterface
                                 $bunchRowsSize++;
                             }
                             $bunchRows[$key] = $value;
-                            $bunchRowsSize += strlen($this->serializer->serialize($value));
+                            $bunchRowsSize += strlen($this->serializer->serialize($value))
+                                + strlen($this->serializer->serialize((string)$key))
+                                + 1;
                         }
 
                         /* Check if the new bunch should be started */

@@ -620,6 +620,50 @@ class EntityAbstractTest extends AbstractImportTestCase
     }
 
     /**
+     * @covers \Magento\ImportExport\Model\Import\AbstractEntity::_saveValidatedBunches
+     */
+    public function testSaveValidatedBunchesAccountsForNonSequentialKeysAfterFlush()
+    {
+        $rows = [
+            ['sku' => 'sku-1', 'description' => str_repeat('a', 30)],
+            ['sku' => 'sku-2', 'description' => str_repeat('b', 30)],
+            ['sku' => 'sku-3', 'description' => str_repeat('c', 30)],
+            ['sku' => 'sku-4', 'description' => str_repeat('d', 30)],
+            ['sku' => 'sku-5', 'description' => str_repeat('e', 30)],
+            ['sku' => 'sku-6', 'description' => str_repeat('f', 30)],
+            ['sku' => 'sku-7', 'description' => str_repeat('g', 30)],
+            ['sku' => 'sku-8', 'description' => str_repeat('h', 30)],
+        ];
+        $maxDataSize = 128;
+        $savedBunches = [];
+        $dataSourceModel = $this->getMockBuilder(ImportData::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['cleanProcessedBunches', 'saveBunch'])
+            ->getMock();
+        $dataSourceModel->expects($this->once())
+            ->method('cleanProcessedBunches');
+        $dataSourceModel->expects($this->exactly(4))
+            ->method('saveBunch')
+            ->willReturnCallback(
+                function (string $entityTypeCode, string $behavior, array $bunchRows) use (&$savedBunches): int {
+                    $savedBunches[] = $bunchRows;
+                    return count($savedBunches);
+                }
+            );
+
+        $model = $this->createImportEntityModel($dataSourceModel, $maxDataSize);
+        $model->setSource($this->createImportSource($rows, 100));
+
+        $saveValidatedBunches = new \ReflectionMethod($model, '_saveValidatedBunches');
+        $saveValidatedBunches->invoke($model);
+
+        $expectedBunches = $this->simulateLegacyBunches($rows, $maxDataSize, 100);
+
+        $this->assertCount(4, $savedBunches);
+        $this->assertSame($expectedBunches, $savedBunches);
+    }
+
+    /**
      * Create source adapter mock and set it into model object which tested in this class
      *
      * @param array $columns value which will be returned by method getColNames()
@@ -688,9 +732,9 @@ class EntityAbstractTest extends AbstractImportTestCase
      * @param array $rows
      * @return AbstractSource
      */
-    private function createImportSource(array $rows): AbstractSource
+    private function createImportSource(array $rows, int $keyOffset = 0): AbstractSource
     {
-        return new class ($rows) extends AbstractSource {
+        return new class ($rows, $keyOffset) extends AbstractSource {
             /**
              * @var array
              */
@@ -702,11 +746,18 @@ class EntityAbstractTest extends AbstractImportTestCase
             private int $position = 0;
 
             /**
-             * @param array $rows
+             * @var int
              */
-            public function __construct(array $rows)
+            private int $keyOffset;
+
+            /**
+             * @param array $rows
+             * @param int $keyOffset
+             */
+            public function __construct(array $rows, int $keyOffset)
             {
                 $this->rows = array_values($rows);
+                $this->keyOffset = $keyOffset;
                 parent::__construct(array_keys($this->rows[0]));
             }
 
@@ -721,6 +772,15 @@ class EntityAbstractTest extends AbstractImportTestCase
 
                 return array_values($this->rows[$this->position++]);
             }
+
+            /**
+             * @return int
+             */
+            #[\ReturnTypeWillChange]
+            public function key()
+            {
+                return parent::key() + $this->keyOffset;
+            }
         };
     }
 
@@ -729,7 +789,7 @@ class EntityAbstractTest extends AbstractImportTestCase
      * @param int $maxDataSize
      * @return array
      */
-    private function simulateLegacyBunches(array $rows, int $maxDataSize): array
+    private function simulateLegacyBunches(array $rows, int $maxDataSize, int $keyOffset = 0): array
     {
         $serializer = new Json();
         $bunchRows = [];
@@ -738,7 +798,7 @@ class EntityAbstractTest extends AbstractImportTestCase
 
         foreach ($rows as $key => $row) {
             if ($previousRow !== null) {
-                $bunchRows[$key - 1] = $previousRow;
+                $bunchRows[$keyOffset + $key - 1] = $previousRow;
                 if (strlen($serializer->serialize($bunchRows)) >= $maxDataSize) {
                     $bunches[] = $bunchRows;
                     $bunchRows = [];
@@ -749,7 +809,7 @@ class EntityAbstractTest extends AbstractImportTestCase
         }
 
         if ($previousRow !== null) {
-            $bunchRows[count($rows) - 1] = $previousRow;
+            $bunchRows[$keyOffset + count($rows) - 1] = $previousRow;
             $bunches[] = $bunchRows;
         }
 
