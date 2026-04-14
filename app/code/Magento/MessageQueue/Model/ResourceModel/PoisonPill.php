@@ -26,7 +26,7 @@ class PoisonPill extends AbstractDb implements PoisonPillPutInterface, PoisonPil
      */
     protected function _construct()
     {
-        $this->_init(self::QUEUE_POISON_PILL_TABLE, 'version');
+        $this->_init(self::QUEUE_POISON_PILL_TABLE, 'id');
     }
 
     /**
